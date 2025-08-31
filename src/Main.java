@@ -12,18 +12,41 @@ import java.util.ArrayList;
 
 public class Main {
 
+
+    final private static String[] validFlags = {
+        "-h",
+        "--help",
+        "-d",
+        "--decompress",
+    };
+
+
     public static void main(String[] args) {
 
-        if (args.length < 1) {
+        ArrayList<String> flaglessArgs = new ArrayList<String>();
+        int flags = 0;
+        flags = processFlags(args, flaglessArgs);
+        System.out.println("flags = " + flags);
+        System.out.println("-h: " + flags % 0b10);
+        System.out.println("--help: " + (flags / 0b10) % 0b10);
+        System.out.println("-d: " + (flags / 0b100) % 0b10);
+        System.out.println("--decompress: " + (flags / 0b1000) % 0b10);
+        System.out.print("flaglessArgs = ");
+        for (String arg: flaglessArgs) {
+            System.out.print(arg);
+        }
+        System.out.println();
+
+        if (flaglessArgs.size() < 1) {
             throw new Error("too few arguments");
-        } else if (args.length > 1) {
+        } else if (flaglessArgs.size() > 1) {
             throw new Error("too many arguments");
-        } else { // args.length == 1
+        } else {
 
             // Reference for reading in a file byte-by-byte:
             // https://www.codejava.net/java-se/file-io/how-to-read-and-write-binary-files-in-java
 
-            String fileName = args[0];
+            String fileName = flaglessArgs.get(0);
 
             try {
 
@@ -63,6 +86,37 @@ public class Main {
             (prefix ? "0b" : "") +
             String.format("%8s", Integer.toBinaryString(b)).replace(' ', '0')
         );
+    }
+
+
+    private static int processFlags(String[] args, ArrayList<String> flaglessArgs){
+        if (args.length == 0) {
+            return(0);
+        }
+
+        int flagBinary = 0;
+        
+        int argsIndex = 0;
+        while (argsIndex < args.length) {
+
+            boolean found = false;
+
+            int validFlagsIndex = 0;
+            while (validFlagsIndex < validFlags.length && !found) {
+                if (validFlags[validFlagsIndex].equals(args[argsIndex])) {
+                    found = true;
+                    flagBinary |= 1 << validFlagsIndex;
+                }
+                ++validFlagsIndex;
+            }
+
+            if (!found) {
+                flaglessArgs.add(args[argsIndex]);
+            }
+            ++argsIndex;
+        }
+
+        return(flagBinary);
     }
 
 
